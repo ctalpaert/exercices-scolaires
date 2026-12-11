@@ -133,6 +133,31 @@ window.CATALOG = [
     "randomized": false
   },
   {
+    "file": "petits-problemes.html",
+    "title": "Petits problèmes",
+    "description": "Lire une petite histoire, représenter les objets avec des tampons dans un carré, puis écrire le calcul et la réponse (additions et soustractions jusqu’à 20).",
+    "subject": "Mathématiques",
+    "levels": [
+      "4P"
+    ],
+    "keywords": [
+      "problème",
+      "problèmes",
+      "histoire",
+      "lecture",
+      "addition",
+      "soustraction",
+      "calcul",
+      "nombres jusqu’à 20",
+      "tampons",
+      "dessin"
+    ],
+    "added": "2026-12-11",
+    "pages": 1,
+    "answer_key": true,
+    "randomized": true
+  },
+  {
     "file": "arbres.html",
     "title": "L’arbre et la forêt",
     "description": "Quatre exercices sur deux pages : les parties de l’arbre, conifère ou feuillu, la feuille et le fruit, vivant ou non vivant.",

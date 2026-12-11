@@ -1399,7 +1399,8 @@
   /* ---------- Saved work (« Mes exercices enregistrés ») ---------- */
   // The worksheets keep the pupil's answers, and the questions of random worksheets, in localStorage (see CLAUDE.md):
   // key "exercices-scolaires:" + path from the site root (as `file` in catalog.js),
-  // value { v: 1, updated, fields: [[aria-label, text], …], draw?, drawVersion? }.
+  // value { v: 1, updated, fields: [[aria-label, text], …], draw?, drawVersion?, work? }
+  // (work: true when the draw holds work of the pupil, like the stamps of petits-problemes.html).
   // ctalpaert.github.io is shared with other repositories: only keys with this prefix are read or removed.
   const SAVE_PREFIX = "exercices-scolaires:";
   const EXPORT_APP = "exercices-scolaires";
@@ -1431,6 +1432,7 @@
     const value = { v: 1, updated: normalizeDate(raw.updated), fields: raw.fields };
     if (raw.draw !== undefined && raw.draw !== null) value.draw = raw.draw;
     if (raw.drawVersion !== undefined && raw.drawVersion !== null) value.drawVersion = raw.drawVersion;
+    if (raw.work === true) value.work = true;
     return value;
   }
 
@@ -1448,10 +1450,12 @@
       if (!Number.isInteger(raw.drawVersion)) return null;
       value.drawVersion = raw.drawVersion;
     }
+    if (raw.work === true) value.work = true;
     return JSON.stringify(value).length <= IMPORT_LIMITS.itemChars ? value : null;
   }
 
-  // [{ key, path, value|null, time, answered, worksheet|null }]: newest first,
+  // [{ key, path, value|null, time, answered, worked, worksheet|null }]: newest first
+  // (answered: fields filled; worked: fields filled, or work kept in the draw),
   // then the records without any answer, then the unreadable ones
   function readSaved() {
     const items = [];
@@ -1470,11 +1474,12 @@
           key, path, value,
           time: value && value.updated ? Date.parse(value.updated) : 0,
           answered: value ? value.fields.filter(f => f[1].trim()).length : 0,
+          worked: !!value && (value.work === true || value.fields.some(f => f[1].trim())),
           worksheet: worksheetByFile.get(path) || null,
         });
       });
     } catch (e) { /* storage blocked */ }
-    const rank = it => (it.answered ? 0 : it.value ? 1 : 2);
+    const rank = it => (it.worked ? 0 : it.value ? 1 : 2);
     return items.sort((a, b) => rank(a) - rank(b) || b.time - a.time || a.path.localeCompare(b.path, "fr"));
   }
 
@@ -1506,7 +1511,7 @@
   }
 
   function updateSavedBadge() {
-    const n = savedItems.filter(it => it.answered).length;   // only worksheets with at least one answer written
+    const n = savedItems.filter(it => it.worked).length;   // only worksheets with at least one answer written or drawn
     savedBadge.textContent = n;
     savedBadge.hidden = !n;
     savedButton.setAttribute("aria-label", n ? `Mes exercices enregistrés (${n})` : "Mes exercices enregistrés");
@@ -1520,7 +1525,7 @@
     if (!f && rawCatalog) meta.push('<span class="saved-warning">Fiche introuvable</span>');
     if (!it.value) meta.push('<span class="saved-warning">Données illisibles</span>');
     else {
-      meta.push(`<span>${it.answered ? `${plural(it.answered, "réponse", "réponses")} sur ${it.value.fields.length}` : "Aucune réponse écrite"}</span>`);
+      meta.push(`<span>${it.answered ? `${plural(it.answered, "réponse", "réponses")} sur ${it.value.fields.length}` : it.worked ? "Dessin commencé" : "Aucune réponse écrite"}</span>`);
       if (isPlainObject(it.value.draw)) meta.push('<span><span aria-hidden="true">🎲</span> Série tirée au sort gardée</span>');
       if (it.time) meta.push(`<span>Modifié <time datetime="${esc(it.value.updated)}">${esc(dateText(it.time))}</time></span>`);
     }
@@ -1580,7 +1585,7 @@
     const keys = new Set(savedItems.map(it => it.key));
     selected.forEach(k => { if (!keys.has(k)) selected.delete(k); });
     updateSavedBadge();
-    const signature = JSON.stringify(savedItems.map(it => [it.key, it.time, it.answered, !!it.value]));
+    const signature = JSON.stringify(savedItems.map(it => [it.key, it.time, it.answered, it.worked, !!it.value]));
     if (signature !== savedSignature) { savedSignature = signature; renderSavedList(); }
     else updateSelectionUi();
   }

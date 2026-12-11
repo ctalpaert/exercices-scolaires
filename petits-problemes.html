@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petits problèmes</title>
+<meta name="description" content="Lire une petite histoire, représenter les objets avec des tampons dans un carré, puis écrire le calcul et la réponse (additions et soustractions jusqu’à 20).">
+<meta name="keywords" content="problème, problèmes, histoire, lecture, addition, soustraction, calcul, nombres jusqu’à 20, tampons, dessin">
+<meta name="worksheet:subject" content="Mathématiques">
+<meta name="worksheet:level" content="4P">
+<meta name="worksheet:added" content="2026-12-11">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/worksheet.css">
+<link rel="stylesheet" href="assets/worksheet-standard.css">
+<style>
+  .ex { margin-top: 5.5mm; padding: 5mm 5mm 4mm; }
+  .ex1 { --tint: #fdf0f5; }
+  .ex2 { --tint: #effaf2; }
+  .instruction { font-size: 10.5pt; }
+
+  /* The story */
+  .story {
+    margin: 2.5mm 0 0;
+    padding: 2.5mm 4mm;
+    font-size: 12pt;
+    line-height: 1.55;
+    background: var(--tint);
+    border: .3mm solid var(--border);
+    border-radius: 2.5mm;
+  }
+
+  /* Drawing square on the left; stamps (screen only), calculation and answer on the right */
+  .work { margin-top: 3mm; display: grid; grid-template-columns: 68mm minmax(0, 1fr); gap: 5mm; }
+  .board {
+    position: relative;
+    width: 68mm;
+    height: 68mm;
+    overflow: hidden;
+    background: #fff;
+    border: .5mm solid var(--accent);
+    border-radius: 3mm;
+    cursor: crosshair;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .board.erasing, body.read-only .board { cursor: default; }
+  .board-label { position: absolute; top: 1.2mm; left: 2.2mm; font-size: 9pt; font-weight: 500; color: #52606d; pointer-events: none; }
+  .mark { position: absolute; width: 8mm; height: 8mm; transform: translate(-50%, -50%); pointer-events: none; }
+  .mark svg, .tool svg { display: block; width: 100%; height: 100%; }
+  .board.erasing .mark { pointer-events: auto; cursor: pointer; }
+
+  .side { min-width: 0; display: flex; flex-direction: column; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; }
+  .tools-title { width: 100%; font-size: 9pt; font-weight: 600; color: #52606d; }
+  .tool {
+    width: 11mm;
+    height: 11mm;
+    padding: 1.2mm;
+    background: #fff;
+    border: .4mm solid #cbd2d9;
+    border-radius: 2mm;
+    cursor: pointer;
+  }
+  .tool[aria-pressed="true"] { background: #e7f5ff; border-color: #1c7ed6; box-shadow: 0 0 0 .5mm #1c7ed6; }
+  .tool.eraser { margin-left: 3mm; }
+  .wipe {
+    margin-left: auto;
+    padding: 1.8mm 3mm;
+    font: inherit;
+    font-size: 9pt;
+    color: #1864ab;
+    background: #fff;
+    border: .4mm solid #1864ab;
+    border-radius: 2mm;
+    cursor: pointer;
+  }
+  .hint { margin: 2mm 0 0; font-size: 9pt; line-height: 1.4; color: #52606d; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Preview in index.html and printing: the square only, without its tools */
+  body.read-only .tools, body.read-only .hint { display: none; }
+  @media print { .tools, .hint { display: none; } }
+
+  /* Calculation and answer */
+  .answer-lines { margin-top: auto; }
+  .line { height: 12mm; display: flex; align-items: flex-end; gap: 2.5mm; font-size: 12pt; }
+  .line + .line { margin-top: 3mm; }
+  .line b { font-weight: 600; }
+  .write {
+    position: relative;
+    flex: 1;
+    height: 9mm;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0 .8mm 1.5mm;
+    font-weight: 600;
+    border-bottom: .3mm dotted #8c7a5c;
+  }
+  .write .answer-input { padding: 1.5mm 0 0 1.5mm; text-align: left; }
+  .num-box {
+    position: relative;
+    flex: none;
+    width: 15mm;
+    height: 10mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14pt;
+    font-weight: 700;
+    border: .45mm solid var(--accent);
+    border-radius: 2mm;
+  }
+  .sentence { display: flex; align-items: center; gap: 2.5mm; }
+</style>
+</head>
+<body>
+
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="toolbar" aria-label="Menu">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-open" d="M4 6h16M4 12h16M4 18h16"/><path class="icon-close" d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+
+<div class="toolbar" id="toolbar">
+  <a class="back-link" href="index.html">← Tous les exercices</a>
+  <button type="button" onclick="window.print()">Imprimer</button>
+  <button type="button" class="secondary" id="btn-new">🎲 Nouveaux exercices</button>
+  <button type="button" class="secondary" id="btn-answers" aria-pressed="false">Afficher le corrigé</button>
+  <button type="button" class="secondary" id="btn-clear">Effacer mes réponses</button>
+</div>
+
+<main class="page">
+  <header class="head">
+    <h1>🧮 Petits problèmes</h1>
+    <div class="stars" aria-hidden="true">☆☆☆</div>
+    <span class="badge">Corrigé</span>
+    <div class="ident">
+      <div>Prénom&nbsp;: <i></i></div>
+      <div>Date&nbsp;: <i></i></div>
+    </div>
+  </header>
+
+  <section class="ex ex1 problem">
+    <span class="tab">Exercice 1</span>
+    <p class="instruction">📖 Lis l’histoire. <b>Dessine</b> les objets dans le carré, puis écris ton <b>calcul</b> et ta <b>réponse</b>.</p>
+    <div class="problem-body"></div>
+  </section>
+
+  <section class="ex ex2 problem">
+    <span class="tab">Exercice 2</span>
+    <p class="instruction">📖 Lis l’histoire. <b>Dessine</b> les objets dans le carré, puis écris ton <b>calcul</b> et ta <b>réponse</b>.</p>
+    <div class="problem-body"></div>
+  </section>
+
+  <footer>Bravo pour ton travail&nbsp;! 🌟</footer>
+</main>
+
+<script src="assets/worksheet.js"></script>
+<script>
+  // Shared helpers (assets/worksheet.js); every drawn text is escaped with esc() before going into the HTML
+  const { esc, isText, isList, answerInput, rand, shuffle, sample } = Worksheet;
+
+  // Preview in index.html (or any same-origin frame): the stamps are shown, never changed
+  const readOnly = location.hash === "#preview" || !!window.frameElement;
+  document.body.classList.toggle("read-only", readOnly);
+
+  // ---- Stamps: small drawings made for this worksheet (viewBox 0 0 24 24) ----
+  const INK = 'stroke="#1f2933" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
+  const petals = [0, 60, 120, 180, 240, 300]
+    .map(a => `<circle cx="${(12 + 6.6 * Math.cos(a * Math.PI / 180)).toFixed(2)}" cy="${(12 + 6.6 * Math.sin(a * Math.PI / 180)).toFixed(2)}" r="4"/>`)
+    .join("");
+  const flower = (fill, heart) => `<g fill="${fill}" ${INK}>${petals}</g><circle cx="12" cy="12" r="3.4" fill="${heart}" ${INK}/>`;
+  const apple = fill => `<path d="M12 8.5c-3.5-2.2-8 .2-8 5.3 0 4.6 3.4 8.2 5.8 8.2.9 0 1.4-.5 2.2-.5s1.3.5 2.2.5c2.4 0 5.8-3.6 5.8-8.2 0-5.1-4.5-7.5-8-5.3z" fill="${fill}" ${INK}/>`
+    + `<path d="M12 8.5c0-2.5.8-4.5 2.5-6" fill="none" ${INK}/>`;
+  const fish = fill => `<path d="M17 12l6-5v10z" fill="${fill}" ${INK}/><ellipse cx="10" cy="12" rx="8" ry="5.2" fill="${fill}" ${INK}/><circle cx="6.2" cy="10.7" r="1.1" fill="#1f2933"/>`;
+  const balloon = fill => `<path d="M12 19.5c-2 1.5 2 2.5 0 4" fill="none" ${INK}/><path d="M12 17.5l-1.6 2.2h3.2z" fill="${fill}" ${INK}/><ellipse cx="12" cy="9.5" rx="7" ry="8" fill="${fill}" ${INK}/>`;
+
+  // name → [label read aloud, SVG content]. Names are saved in the draws: add, never rename
+  const KINDS = new Map([
+    ["flowerW", ["pâquerette", flower("#ffffff", "#f2b01e")]],
+    ["flowerY", ["bouton-d’or", flower("#ffd43b", "#b86e00")]],
+    ["flowerR", ["coquelicot", flower("#e03131", "#1f2933")]],
+    ["chocolate", ["chocolat", `<rect x="3" y="5" width="18" height="14" rx="2" fill="#7b4a2b" ${INK}/><path d="M9 5v14M15 5v14M3 12h18" fill="none" stroke="#4e2c16" stroke-width="1"/>`]],
+    ["marble", ["bille", `<circle cx="12" cy="12" r="9" fill="#4dabf7" ${INK}/><path d="M6.5 12.5c2-5 9-5 11 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`]],
+    ["appleR", ["pomme rouge", apple("#e03131")]],
+    ["appleG", ["pomme verte", apple("#8ad15a")]],
+    ["star", ["autocollant", `<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffd43b" ${INK}/>`]],
+    ["biscuit", ["biscuit", `<circle cx="12" cy="12" r="9" fill="#e0a458" ${INK}/><g fill="#7b4a2b"><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="10" r="1.3"/><circle cx="10" cy="15" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/></g>`]],
+    ["fishR", ["poisson rouge", fish("#ff6b6b")]],
+    ["fishB", ["poisson bleu", fish("#1c7ed6")]],
+    ["fishY", ["poisson jaune", fish("#ffd43b")]],
+    ["balloonR", ["ballon rouge", balloon("#ff6b6b")]],
+    ["balloonB", ["ballon bleu", balloon("#1c7ed6")]],
+    ["balloonY", ["ballon jaune", balloon("#ffd43b")]],
+    ["dot", ["jeton", `<circle cx="12" cy="12" r="8" fill="#adb5bd" ${INK}/>`]],
+    ["cross", ["croix pour barrer", `<path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#e03131" stroke-width="3" stroke-linecap="round"/>`]]
+  ]);
+  const ALWAYS = ["dot", "cross"];   // stamps offered with every story
+  const ERASER = "eraser";
+  const ERASER_SVG = `<path d="M9 20l-5.5-5.5a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5 5a2 2 0 010 2.8L11.8 19z" fill="#f783ac" ${INK}/><path d="M7.1 8.1l7.8 7.8M9 20h11" fill="none" ${INK}/>`;
+  const svg = content => `<svg viewBox="0 0 24 24" aria-hidden="true">${content}</svg>`;
+  const MAX_MARKS = 40;   // stamps in one square
+
+  // ---- Stories ----
+  const NAMES = [
+    { name: "Zoé", f: true }, { name: "Léa", f: true }, { name: "Emma", f: true }, { name: "Mia", f: true },
+    { name: "Lina", f: true }, { name: "Chloé", f: true }, { name: "Alice", f: true }, { name: "Jade", f: true },
+    { name: "Tom", f: false }, { name: "Noah", f: false }, { name: "Liam", f: false }, { name: "Léo", f: false },
+    { name: "Hugo", f: false }, { name: "Nolan", f: false }, { name: "Luca", f: false }, { name: "Samuel", f: false }
+  ];
+  const NUMBERS = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+  const num = n => NUMBERS[n];
+  // "une fleur" or "trois fleurs"
+  const count = (n, one, many) => n === 1 ? one : `${num(n)} ${many}`;
+  const pronoun = p => p.f ? "elle" : "il";
+  const pronounCap = p => p.f ? "Elle" : "Il";
+  const friend = p => `${p.f ? "son amie" : "son ami"} ${p.name}`;
+
+  // adds: range [min, max] of each number added; one number is taken away at the end.
+  // text(people, numbers added, number taken away); answer: the sentence around the result
+  const STORIES = [
+    {
+      kinds: ["flowerW", "flowerY", "flowerR"], adds: [[3, 10], [2, 6], [2, 4]], answer: ["Il lui reste", "fleurs."],
+      text: ([p, q], [a, b, c], d) => `${p.name} se promène dans un pré. ${pronounCap(p)} cueille ${num(a)} pâquerettes, ${num(b)} boutons-d’or et ${num(c)} coquelicots. `
+        + `Sur le chemin du retour, ${pronoun(p)} offre ${count(d, "une fleur", "fleurs")} à ${friend(q)}. Combien de fleurs reste-t-il à ${p.name} ?`
+    },
+    {
+      kinds: ["chocolate"], adds: [[2, 9], [2, 9]], answer: ["Il lui reste", "chocolats."],
+      text: ([p], [a, b], d) => `${p.name} va chez son grand frère, qui lui donne ${num(a)} chocolats. Ensuite, ${pronoun(p)} passe chez sa mamie, qui lui offre ${num(b)} chocolats. `
+        + `Sur le chemin du retour, ${pronoun(p)} mange ${count(d, "un chocolat", "chocolats")}. Combien de chocolats lui reste-t-il ?`
+    },
+    {
+      kinds: ["marble"], adds: [[3, 9], [2, 6], [2, 5]], answer: ["Il lui reste", "billes."],
+      text: ([p, q, r], [a, b, c], d) => `À la récréation, ${p.name} a ${num(a)} billes dans sa poche. ${pronounCap(p)} gagne ${num(b)} billes contre ${q.name}, puis ${num(c)} billes contre ${r.name}. `
+        + `Avant de rentrer en classe, ${pronoun(p)} perd ${count(d, "une bille", "billes")}. Combien de billes lui reste-t-il ?`
+    },
+    {
+      kinds: ["appleR", "appleG"], adds: [[3, 10], [2, 9]], answer: ["Il lui reste", "pommes."],
+      text: ([p], [a, b], d) => `Dans le verger, ${p.name} ramasse ${num(a)} pommes rouges et ${num(b)} pommes vertes. `
+        + `${pronounCap(p)} donne ${count(d, "une pomme", "pommes")} au cheval du voisin. Combien de pommes lui reste-t-il ?`
+    },
+    {
+      kinds: ["star"], adds: [[3, 9], [2, 6], [2, 5]], answer: ["Il lui reste", "autocollants."],
+      text: ([p], [a, b, c], d) => `${p.name} a ${num(a)} autocollants. Pour son anniversaire, sa marraine lui offre ${num(b)} autocollants et son parrain ${num(c)} autocollants. `
+        + `À l’école, ${pronoun(p)} colle ${count(d, "un autocollant", "autocollants")} sur son cahier. Combien d’autocollants lui reste-t-il ?`
+    },
+    {
+      kinds: ["biscuit"], adds: [[4, 10], [3, 9]], answer: ["Il reste", "biscuits."],
+      text: ([p], [a, b], d) => `${p.name} prépare des biscuits avec son papa. Ils sortent ${num(a)} biscuits du four, puis encore ${num(b)} biscuits. `
+        + `Le chat fait tomber ${count(d, "un biscuit", "biscuits")} par terre. Combien de biscuits reste-t-il sur la plaque ?`
+    },
+    {
+      kinds: ["fishR", "fishB", "fishY"], adds: [[3, 9], [2, 6], [2, 5]], answer: ["Il reste", "poissons."],
+      text: (people, [a, b, c], d) => `Dans l’aquarium de la classe, il y a ${num(a)} poissons rouges et ${num(b)} poissons bleus. La maîtresse ajoute ${num(c)} poissons jaunes. `
+        + `Plus tard, la maîtresse donne ${count(d, "un poisson", "poissons")} à la classe voisine. Combien de poissons reste-t-il dans l’aquarium ?`
+    },
+    {
+      kinds: ["balloonR", "balloonB", "balloonY"], adds: [[3, 9], [2, 6], [2, 5]], answer: ["Il reste", "ballons."],
+      text: ([p], [a, b, c], d) => `Pour la fête, ${p.name} gonfle ${num(a)} ballons rouges et ${num(b)} ballons bleus. Son grand frère gonfle encore ${num(c)} ballons jaunes. `
+        + `Pendant la fête, ${count(d, "un ballon éclate", "ballons éclatent")}. Combien de ballons reste-t-il ?`
+    }
+  ];
+
+  const between = ([min, max]) => min + rand(max - min + 1);
+  const sum = list => list.reduce((s, n) => s + n, 0);
+
+  // Every random choice of the worksheet, as plain data (saved with the answers and the stamps).
+  // Each problem: text, numbers added (terms), number taken away (minus), sentence around the result,
+  // stamps offered (kinds) and stamps put in the square (marks: [kind, x %, y %])
+  function generate() {
+    const people = shuffle(NAMES);
+    return {
+      problems: sample(STORIES, 2).map((story, n) => {
+        // At most 20 objects to draw; at least 2 are left, so the answer sentence stays in the plural
+        let terms = story.adds.map(between);
+        while (sum(terms) > 20) terms = story.adds.map(between);
+        const minus = 1 + rand(Math.min(6, sum(terms) - 2));
+        return {
+          text: story.text(people.slice(3 * n, 3 * n + 3), terms, minus),
+          terms, minus, answer: story.answer.slice(), kinds: story.kinds.slice(), marks: []
+        };
+      })
+    };
+  }
+
+  // Saved work may come from an imported file: check it before use.
+  // Texts are not compared with the stories, so a saved draw still opens after a story changes
+  function isValidDraw(d) {
+    const whole = n => Number.isInteger(n) && n >= 1 && n <= 20;
+    const kind = k => typeof k === "string" && /^[A-Za-z]{1,20}$/.test(k);
+    const percent = v => typeof v === "number" && v >= 0 && v <= 100;
+    const mark = m => Array.isArray(m) && m.length === 3 && kind(m[0]) && percent(m[1]) && percent(m[2]);
+    return !!d && isList(d.problems, 2, p => !!p && isText(p.text, 500)
+      && Array.isArray(p.terms) && p.terms.length >= 1 && p.terms.length <= 4 && p.terms.every(whole)
+      && whole(p.minus) && sum(p.terms) - p.minus >= 0
+      && isList(p.answer, 2, s => isText(s, 60))
+      && Array.isArray(p.kinds) && p.kinds.length <= 6 && p.kinds.every(kind)
+      && Array.isArray(p.marks) && p.marks.length <= MAX_MARKS && p.marks.every(mark));
+  }
+
+  const sections = [...document.querySelectorAll(".problem")];
+  const tools = [null, null];   // stamp (or eraser) chosen in each exercise
+  let shown = null;             // the draw on screen: Worksheet.draw once render() has returned
+
+  // The stamps of a square, from the draw; read aloud: the objects, and the crosses apart
+  function paintBoard(n) {
+    const board = sections[n].querySelector(".board");
+    const marks = shown.problems[n].marks;
+    board.querySelectorAll(".mark").forEach(m => m.remove());
+    board.insertAdjacentHTML("beforeend", marks
+      .map(([k, x, y], i) => KINDS.has(k) ? `<span class="mark" data-i="${i}" style="left:${Number(x)}%;top:${Number(y)}%">${svg(KINDS.get(k)[1])}</span>` : "")
+      .join(""));
+    const crosses = marks.filter(m => m[0] === "cross").length;
+    const objects = marks.length - crosses;
+    sections[n].querySelector(".board-status").textContent = !marks.length ? "Le carré est vide."
+      : `${objects === 1 ? "1 objet" : `${objects} objets`}${crosses ? ` et ${crosses} croix` : ""} dans le carré.`;
+  }
+
+  // An eraser left on an empty square would make it look broken: back to the first stamp
+  function dropEraserIfEmpty(n) {
+    if (tools[n] === ERASER && !shown.problems[n].marks.length) chooseTool(n, sections[n].querySelector(".tool").dataset.tool);
+  }
+
+  function chooseTool(n, tool) {
+    tools[n] = tool;
+    sections[n].querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === tool));
+    sections[n].querySelector(".board").classList.toggle("erasing", tool === ERASER);
+  }
+
+  // After a stamp was added or removed: show it and save it with the draw (never written in a preview)
+  function marksChanged(n) {
+    paintBoard(n);
+    Worksheet.save();
+  }
+
+  const clamp = v => Math.round(Math.min(93, Math.max(7, v)) * 10) / 10;
+
+  function addMark(n, x, y) {
+    const marks = shown.problems[n].marks;
+    if (marks.length >= MAX_MARKS) {
+      sections[n].querySelector(".board-status").textContent = "Le carré est plein. Utilise la gomme pour faire de la place.";
+      return;
+    }
+    marks.push([tools[n], clamp(x), clamp(y)]);
+    marksChanged(n);
+  }
+
+  // Keyboard: the stamp goes to the first free place of a 6 × 6 grid
+  function addMarkOnGrid(n) {
+    const marks = shown.problems[n].marks;
+    const places = Array.from({ length: 36 }, (_, i) => [10 + 16 * (i % 6), 16 + 14 * Math.floor(i / 6)]);
+    const free = places.find(([x, y]) => !marks.some(m => Math.abs(m[1] - x) < 8 && Math.abs(m[2] - y) < 7));
+    const [x, y] = free || places[marks.length % 36];
+    addMark(n, x, y);
+  }
+
+  function onBoardClick(n, e) {
+    if (readOnly) return;
+    if (tools[n] === ERASER) {
+      const mark = e.target.closest(".mark");
+      if (!mark) return;
+      shown.problems[n].marks.splice(Number(mark.dataset.i), 1);
+      return marksChanged(n);
+    }
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    addMark(n, (e.clientX - box.left) / box.width * 100, (e.clientY - box.top) / box.height * 100);
+  }
+
+  function onToolsClick(n, e) {
+    if (readOnly) return;
+    const marks = shown.problems[n].marks;
+    if (e.target.closest(".wipe")) {
+      if (!marks.length || !confirm("Effacer tout le dessin de ce carré ?")) return;
+      marks.length = 0;
+      dropEraserIfEmpty(n);
+      return marksChanged(n);
+    }
+    const button = e.target.closest(".tool");
+    if (!button) return;
+    chooseTool(n, button.dataset.tool);
+    // Chosen with the keyboard (no pointer: detail is 0): the stamp is put at once, the eraser removes the last one
+    if (e.detail !== 0) return;
+    if (button.dataset.tool !== ERASER) return addMarkOnGrid(n);
+    if (marks.length) {
+      marks.pop();
+      marksChanged(n);
+    }
+  }
+
+  // Build the worksheet from a draw: no random choice here, the answers are derived from it
+  function render(draw) {
+    shown = draw;
+    draw.problems.forEach((p, n) => {
+      // Stamps of an unknown kind (imported file) would fill the square without being seen: dropped
+      p.marks = p.marks.filter(m => KINDS.has(m[0]));
+      const result = sum(p.terms) - p.minus;
+      const palette = [...p.kinds.filter(k => KINDS.has(k) && !ALWAYS.includes(k)), ...ALWAYS];
+      const title = `Exercice ${n + 1}`;
+      sections[n].querySelector(".problem-body").innerHTML = `<p class="story">${esc(p.text)}</p>`
+        + `<div class="work">`
+        + `<div class="board" role="group" aria-label="${title}, carré pour dessiner"><span class="board-label">Mon dessin</span></div>`
+        + `<div class="side">`
+        + `<div class="tools" role="group" aria-label="${title}, tampons" aria-describedby="hint-${n + 1}"><span class="tools-title">Mes tampons</span>`
+        + palette.map(k => `<button type="button" class="tool" data-tool="${k}" aria-pressed="false" title="${esc(KINDS.get(k)[0])}" aria-label="Tampon : ${esc(KINDS.get(k)[0])}">${svg(KINDS.get(k)[1])}</button>`).join("")
+        + `<button type="button" class="tool eraser" data-tool="${ERASER}" aria-pressed="false" title="Gomme" aria-label="Gomme : enlever un objet">${svg(ERASER_SVG)}</button>`
+        + `<button type="button" class="wipe">Tout effacer</button></div>`
+        + `<p class="hint" id="hint-${n + 1}">Choisis un tampon, puis clique dans le carré. Avec la gomme, clique sur un objet pour l’enlever. Au clavier : la touche Entrée pose le tampon choisi, ou gomme le dernier objet.</p>`
+        + `<p class="sr-only board-status" role="status"></p>`
+        + `<div class="answer-lines">`
+        + `<div class="line"><b>Mon calcul :</b><span class="write"><span class="ans">${p.terms.map(Number).join(" + ")} − ${Number(p.minus)} = ${result}</span>${answerInput(`${title}, calcul`)}</span></div>`
+        + `<div class="line sentence"><b>Ma réponse :</b> ${esc(p.answer[0])} <span class="num-box"><span class="ans">${result}</span>${answerInput(`${title}, réponse`, ' maxlength="2" inputmode="numeric"')}</span> ${esc(p.answer[1])}</div>`
+        + `</div></div></div>`;
+      // Listeners on the elements themselves: Safari on iPhone may send no click to a plain element otherwise
+      sections[n].querySelector(".board").addEventListener("click", e => onBoardClick(n, e));
+      sections[n].querySelector(".tools").addEventListener("click", e => onToolsClick(n, e));
+      chooseTool(n, palette.includes(tools[n]) || tools[n] === ERASER ? tools[n] : palette[0]);
+      dropEraserIfEmpty(n);
+      paintBoard(n);
+    });
+  }
+
+  // Random worksheet: the questions drawn are saved with the answers; the stamps are kept in the draw,
+  // so they count as answers (hasWork) and "Effacer mes réponses" empties the squares (clearWork)
+  const DRAW_VERSION = 1;   // change it when the shape or meaning of the draw changes: older saves get new questions
+  Worksheet.start({
+    drawVersion: DRAW_VERSION, generate, render, isValidDraw,
+    hasWork: () => !!shown && shown.problems.some(p => p.marks.length > 0),
+    clearWork: () => shown.problems.forEach((p, n) => { p.marks.length = 0; dropEraserIfEmpty(n); paintBoard(n); })
+  });
+</script>
+
+</body>
+</html>

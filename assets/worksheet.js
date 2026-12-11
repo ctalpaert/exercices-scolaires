@@ -3,7 +3,10 @@
    Loaded at the end of <body>, before the worksheet's own <script>, which uses window.Worksheet:
    - it makes the fields it needs with Worksheet.answerInput(label, extra);
    - then calls Worksheet.start() (fixed questions), or, for a random worksheet,
-     Worksheet.start({ drawVersion, generate, render, isValidDraw }) (see exercices-phrases-mots.html). */
+     Worksheet.start({ drawVersion, generate, render, isValidDraw }) (see exercices-phrases-mots.html).
+     Optional, for work kept in the draw and not in a field (stamps of petits-problemes.html): hasWork() says
+     whether there is some; clearWork() empties it on screen and in the draw, without saving (it is also called
+     in a read-only preview, when the saved work is deleted elsewhere). */
 window.Worksheet = (() => {
   // ---- Actions menu: below 1200px, the toolbar is a sidebar opened and closed by the ☰ button ----
   const toggle = document.querySelector(".menu-toggle");
@@ -102,7 +105,8 @@ window.Worksheet = (() => {
   }
 
   const answerFields = () => [...document.querySelectorAll(".answer-input")];
-  const hasAnswers = () => answerFields().some(f => f.value.trim());
+  // Work kept outside the fields (stamps of petits-problemes.html) counts as an answer: options.hasWork()
+  const hasAnswers = () => answerFields().some(f => f.value.trim()) || !!(options && options.hasWork && options.hasWork());
   const answerList = () => answerFields().map(f => [f.getAttribute("aria-label"), f.value]);
 
   // Each field takes back the first unused saved answer with the same aria-label,
@@ -122,7 +126,11 @@ window.Worksheet = (() => {
   // are saved with the answers (drawVersion: change it when the shape or meaning of the draw changes,
   // older saves then get new questions)
   function saveWork() {
-    if (options.generate) writeWork({ fields: answerList(), draw, drawVersion: options.drawVersion });
+    // work: true when the draw holds work of the pupil (stamps), so that index.html counts it as an answer
+    if (options.generate) writeWork({
+      fields: answerList(), draw, drawVersion: options.drawVersion,
+      ...(options.hasWork && options.hasWork() ? { work: true } : {}),
+    });
     else writeWork(hasAnswers() ? { fields: answerList() } : null);
   }
 
@@ -137,7 +145,11 @@ window.Worksheet = (() => {
     if (!draw) {
       options.render(draw = options.generate());
       saveWork();
-    } else restoreAnswers(saved && work);   // deleted elsewhere: same questions, empty answers
+    } else {
+      // Deleted elsewhere: same questions, empty answers; the work kept in the draw goes too (nothing is written)
+      if (!saved && options.clearWork) options.clearWork();
+      restoreAnswers(saved && work);
+    }
   }
 
   // Called once by the worksheet, after it has made its fields: never save before restoring
@@ -154,6 +166,7 @@ window.Worksheet = (() => {
     document.getElementById("btn-clear")?.addEventListener("click", () => {
       if (hasAnswers() && !confirm("Effacer toutes tes réponses ?")) return;
       answerFields().forEach(f => { f.value = ""; });
+      if (options.clearWork) options.clearWork();   // the worksheet empties what it keeps outside the fields
       saveWork();
     });
     // Saved work changed in another tab, or in the dialog of index.html
