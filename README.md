@@ -1,6 +1,6 @@
 # exercices-scolaires
 
-Fiches d'exercices à imprimer, créées à partir des notions travaillées en classe (Suisse romande, de la 1P à l'université). Textes et dessins originaux.
+Fiches d'exercices à imprimer, créées à partir des notions travaillées en classe (Suisse romande, de la 1P à la 8P). Textes et dessins originaux.
 
 **Site : <https://ctalpaert.github.io/exercices-scolaires/>**
 

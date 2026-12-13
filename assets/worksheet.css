@@ -158,15 +158,39 @@ body.show-answers .answer-input { visibility: hidden; }
     overflow-y: auto;
     background: #fff;
     box-shadow: -4px 0 18px rgba(0, 0, 0, .2);
-    transform: translateX(100%);
+    --menu-at: translate(0, 0);
+    transform: var(--menu-at) translateX(100%);
     visibility: hidden;
   }
   /* It slides in, but closes at once: a closing menu must not take the focus */
-  .menu-toggle[aria-expanded="true"] ~ .toolbar { transform: none; visibility: visible; transition: transform .2s ease; }
+  .menu-toggle[aria-expanded="true"] ~ .toolbar { transform: var(--menu-at); visibility: visible; animation: menu-in .2s ease; }
+  @keyframes menu-in { from { transform: var(--menu-at) translateX(100%); } }
+
+  /* With worksheet.js (visual viewport): the rules above only hold at the first zoom, scrolled to the left.
+     Zoomed out or scrolled sideways, the button would sit in the middle of the screen. Both are placed from
+     the top left corner of the fixed elements' area, at the right edge of what the screen shows
+     (--view-right, --view-top), and unzoomed (--view-unzoom = 1 / zoom) to keep their size on the screen */
+  html.viewport-tracked .menu-toggle {
+    top: 0;
+    left: 0;
+    right: auto;
+    transform-origin: 0 0;
+    transform: translate(calc(var(--view-right) - 54px * var(--view-unzoom)), calc(var(--view-top) + 10px * var(--view-unzoom))) scale(var(--view-unzoom));
+  }
+  html.viewport-tracked .toolbar {
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: min(280px, var(--view-screen-width) * .85);
+    height: var(--view-screen-height);
+    transform-origin: 0 0;
+    --menu-at: translate(calc(var(--view-right) - 100% * var(--view-unzoom)), var(--view-top)) scale(var(--view-unzoom));
+  }
   .toolbar .back-link { position: static; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
   .toolbar button, .toolbar .back-link { min-height: 44px; font-size: 15px; }
 }
-@media (prefers-reduced-motion: reduce) { .menu-toggle[aria-expanded="true"] ~ .toolbar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .menu-toggle[aria-expanded="true"] ~ .toolbar { animation: none; } }
 
 /* Printing: the sheets only, one per A4 page, without the screen buttons */
 @media print {

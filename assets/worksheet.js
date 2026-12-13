@@ -31,6 +31,37 @@ window.Worksheet = (() => {
     });
     // Back to a wide window: the toolbar is shown as usual
     matchMedia("(max-width: 1199.98px)").addEventListener?.("change", () => setOpen(false));
+
+    // The button and the menu stay at the right edge of what the screen shows. On a phone the sheet is wider
+    // than the screen: once the pupil zooms out or scrolls sideways, a fixed element stays where it is on the
+    // sheet, not on the screen. The visual viewport says which part of the fixed elements' area is visible and
+    // at which zoom: worksheet.css places both with these variables (html.viewport-tracked), at a constant size
+    const view = window.visualViewport;
+    if (view) {
+      const root = document.documentElement;
+      const track = () => {
+        if (!(view.width > 0 && view.height > 0 && view.scale > 0)) return;   // not laid out (hidden frame)
+        root.style.setProperty("--view-right", view.offsetLeft + view.width + "px");
+        root.style.setProperty("--view-top", view.offsetTop + "px");
+        root.style.setProperty("--view-unzoom", String(1 / view.scale));
+        root.style.setProperty("--view-screen-width", view.width * view.scale + "px");
+        root.style.setProperty("--view-screen-height", view.height * view.scale + "px");
+        root.classList.add("viewport-tracked");
+      };
+      view.addEventListener("resize", track);
+      view.addEventListener("scroll", track);
+      addEventListener("resize", track);
+      addEventListener("pageshow", track);
+      // Safari on iPhone and iPad may tell late, or not at all, that the keyboard has opened or closed:
+      // read again when the focus moves, once the keyboard has slid, and when the page scrolls.
+      // During a pinch the browser moves the page by itself: the button catches up when the events come
+      const later = () => { track(); setTimeout(track, 350); };
+      document.addEventListener("focusin", later);
+      document.addEventListener("focusout", later);
+      addEventListener("scroll", track, { passive: true });
+      addEventListener("orientationchange", later);
+      track();
+    }
   }
 
   // ---- Answer key and keyboard ----

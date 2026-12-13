@@ -29,7 +29,7 @@ EXCLUDED_FILES = {"index.html"}
 EXCLUDED_DIRS = {"tools", "assets", "node_modules"}
 
 # School levels in French-speaking Switzerland, in order. Keep in sync with CYCLES in index.html (LEVELS there is built from it).
-LEVELS = ["1P", "2P", "3P", "4P", "5P", "6P", "7P", "8P", "9S", "10S", "11S", "SEC2", "UNI"]
+LEVELS = ["1P", "2P", "3P", "4P", "5P", "6P", "7P", "8P"]
 
 # Known subjects, as written in the pages. Keep in sync with SUBJECTS in index.html.
 SUBJECTS = {
